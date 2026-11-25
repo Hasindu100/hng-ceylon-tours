@@ -185,6 +185,11 @@ export class BookingHistoryComponent {
     return Math.ceil(this.filteredBookings.length / this.itemsPerPage);
   }
 
+  get paginatedBookings(): BookingVM[] {
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    return this.filteredBookings.slice(startIndex, startIndex + this.itemsPerPage);
+  }
+
   get pages(): number[] {
     return Array.from({ length: this.totalPages }, (_, i) => i + 1);
   }

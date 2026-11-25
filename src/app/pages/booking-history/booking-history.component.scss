@@ -42,10 +42,6 @@
   color: var(--text-primary);
   min-height: 100vh;
   padding-bottom: 80px;
-
-  @media (max-width: 768px) {
-    margin-top: 80px;
-  }
 }
 
 // ── Page Header ───────────────────────────────────────
