@@ -1,55 +1,482 @@
-<app-tour-hero></app-tour-hero>
-<app-tour-hero2></app-tour-hero2>
-<!-- <app-tour-details></app-tour-details> -->
-<section class="day-tours-section">
-  <div class="container">
-    <h1 class="section-title">Most popular tours in Sri Lanka</h1>
-    
-    <div class="tours-grid">
-      <div 
-        *ngFor="let tour of tourList; trackBy: trackByTourId"
-        class="tour-card"
-        (click)="onTourCardClick(tour)"
-        (keydown)="onTourCardKeydown($event, tour)"
-        tabindex="0"
-        [attr.aria-label]="'View details for ' + tour.title"
-        routerLink="/tours/single" [queryParams]="{id: tour.id}"
-        role="button">
-        
-        <div class="tour-image-container">
-          <img 
-            [src]="getImageURl(tour.tourImages)" 
-            [alt]=""
-            class="tour-image"
-            loading="lazy">
-          <div class="image-overlay"></div>
-        </div>
-        
-        <!-- <div class="tour-info">
-          <h2 class="tour-title">{{ tour.title }}</h2>
-          <p class="tour-price">Starting From ${{tour.price }}</p>
-        </div> -->
-        <div class="hng-card-content">
-          <h4 class="hng-card-title">{{ tour.title }}</h4>
-          <div class="hng-card-duration-tour">
-          <span class="hng-card-duration-map">
-            <svg width="13" height="16" viewBox="0 0 13 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12.3329 6.7071C12.3329 11.2324 6.55512 15.1111 6.55512 15.1111C6.55512 15.1111 0.777344 11.2324 0.777344 6.7071C0.777344 5.16402 1.38607 3.68414 2.46962 2.59302C3.55316 1.5019 5.02276 0.888916 6.55512 0.888916C8.08748 0.888916 9.55708 1.5019 10.6406 2.59302C11.7242 3.68414 12.3329 5.16402 12.3329 6.7071Z" stroke="currentColor" stroke-width="1.15556" stroke-linecap="round" stroke-linejoin="round"></path><path d="M6.55512 8.64649C7.61878 8.64649 8.48105 7.7782 8.48105 6.7071C8.48105 5.636 7.61878 4.7677 6.55512 4.7677C5.49146 4.7677 4.6292 5.636 4.6292 6.7071C4.6292 7.7782 5.49146 8.64649 6.55512 8.64649Z" stroke="currentColor" stroke-width="1.15556" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-             Hiriketiya · Ella</span>
-          <div class="hng-card-duration-time">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.00175 3.73329V7.99996L10.8462 9.42218M15.1128 8.00003C15.1128 11.9274 11.9291 15.1111 8.00174 15.1111C4.07438 15.1111 0.890625 11.9274 0.890625 8.00003C0.890625 4.07267 4.07438 0.888916 8.00174 0.888916C11.9291 0.888916 15.1128 4.07267 15.1128 8.00003Z" stroke="currentColor" stroke-width="1.06667" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            1 Day</div>
-        </div>
+<!-- Hero section -->
+<section class="tour-hero">
+
+  <span class="eyebrow">DISCOVER SRI LANKA</span>
+
+  <h1>Find Your Next Adventure</h1>
+
+  <p>
+    Explore extraordinary destinations and
+    unforgettable experiences across Sri Lanka.
+  </p>
+
+</section>
+
+<div class="tour-container">
+
+  <!-- Search bar -->
+  <div class="search-box">
+
+    <span class="material-symbols-outlined">search</span>
+
+    <input
+      type="search"
+      aria-label="Search tours"
+      placeholder="Search tours, destinations or experiences..."
+      [value]="searchTerm"
+      (input)="searchTerm = $any($event.target).value; applyFilters()"
+    />
+
+  </div>
+
+  <!-- Mobile filter button -->
+  <button
+    class="mobile-filter-btn"
+    (click)="showFilters = !showFilters"
+    [attr.aria-expanded]="showFilters">
+
+    <span class="material-symbols-outlined">tune</span>
+
+    {{ showFilters ? 'Hide filters' : 'Show filters' }}
+
+    @if (activeFilterCount > 0) {
+      <span class="filter-count">
+        {{ activeFilterCount }}
+      </span>
+    }
+
+  </button>
+
+  <div class="tour-layout">
+
+    <!-- Filter sidebar -->
+    <aside class="filters" [class.visible]="showFilters">
+
+      <div class="filter-header">
+
+        <h3>Filters</h3>
+
+        <button
+          class="reset-btn"
+          (click)="clearFilters()">
+          Reset all
+        </button>
+
+      </div>
+
+      <!-- Destinations -->
+      <div class="filter-group">
+
+        <h4>Destination</h4>
+
+        @for (location of locations; track location.id) {
+
+          <label class="filter-option">
+
+            <input
+              type="checkbox"
+              [checked]="selectedLocations.includes(location.id)"
+              (change)="toggleFilter('location', location.id)"
+            />
+
+            <span>{{ location.locationName }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <!-- Tour types -->
+      <div class="filter-group">
+
+        <h4>Tour type</h4>
+
+        @for (type of tourTypes; track type) {
+
+          <label class="filter-option">
+
+            <input
+              type="checkbox"
+              [checked]="selectedTypes.includes(type)"
+              (change)="toggleFilter('type', type)"
+            />
+
+            <span>{{ type }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <!-- Duration -->
+      <div class="filter-group">
+
+        <h4>Duration</h4>
+
+        @for (duration of durations; track duration) {
+
+          <label class="filter-option">
+
+            <input
+              type="checkbox"
+              [checked]="selectedDurations.includes(duration)"
+              (change)="toggleFilter('duration', duration)"
+            />
+
+            <span>{{ duration }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <!-- Price range -->
+      <div class="filter-group">
+
+        <h4>Price range</h4>
+
+        <input
+          class="price-slider"
+          type="range"
+          aria-label="Maximum tour price"
+          min="0"
+          [max]="priceLimit"
+          step="10"
+          [value]="maxPrice"
+          (input)="maxPrice = +$any($event.target).value; applyFilters()"
+        />
+
+        <div class="price-range">
+
+          <span>$0</span>
+
+          <span>
+            {{ maxPrice | currency:'USD':'symbol':'1.0-0' }}
+          </span>
+
         </div>
 
-        <div class="card-price d-flex align-items-end justify-content-between">
-          <div class="card-price-wrap d-flex align-items-center">
-            <div class="card-currency-section">
-              <span class="price-sub-header">Starting from</span>
-              <span class="currency-amount">${{ tour.price }}</span>
-            </div>
-          </div>
-        </div>
       </div>
-    </div>
+
+    </aside>
+
+    <!-- Tour listing -->
+    <main class="tour-listing">
+
+      <!-- Listing header -->
+      <div class="listing-header">
+
+        <div>
+
+          <h2>Explore our tours</h2>
+
+          @if (!isLoading && !loadError) {
+
+            <p>
+              {{ filteredTours.length }}
+              amazing experiences found
+            </p>
+
+          }
+
+        </div>
+
+        <!-- Sorting -->
+        <div class="sort-box">
+
+          <label for="sort">Sort by:</label>
+
+          <select
+            id="sort"
+            [value]="sortBy"
+            (change)="sortBy = $any($event.target).value; applyFilters()">
+
+            <option value="popular">Most popular</option>
+            <option value="price-low">Price: Low to high</option>
+            <option value="price-high">Price: High to low</option>
+            <option value="duration">Shortest duration</option>
+            <option value="rating">Top rated</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      <!-- Tour cards -->
+      <div class="tour-grid">
+
+        <!-- Loading state -->
+        @if (isLoading) {
+
+          <div class="loading-state" role="status">
+
+            <div class="tour-loader"></div>
+
+            <p>Loading tours...</p>
+
+          </div>
+
+        } @else if (loadError) {
+
+          <!-- Error state -->
+          <div class="empty-state">
+
+            <span class="material-symbols-outlined">
+              error_outline
+            </span>
+
+            <h3>Unable to load tours</h3>
+
+            <p>{{ loadError }}</p>
+
+            <button
+              class="view-btn"
+              (click)="getTours()">
+
+              Try again
+
+            </button>
+
+          </div>
+
+        } @else {
+
+          @for (tour of paginatedTours; track tour.id) {
+
+            <article class="tour-card">
+
+              <!-- Tour image -->
+              <div class="tour-image">
+
+                <img
+                  [src]="tour.image"
+                  [alt]="tour.name"
+                  loading="lazy"
+                  width="600"
+                  height="400"
+                />
+
+                <span class="tour-badge">
+                  {{ tour.type }}
+                </span>
+
+              </div>
+
+              <!-- Card content -->
+              <div class="tour-content">
+
+                <div class="tour-meta">
+
+                  <span class="location">
+
+                    <span class="material-symbols-outlined">
+                      location_on
+                    </span>
+
+                    {{ getLocationNames(tour.locations) }}
+
+                  </span>
+
+                  <span class="rating">
+
+                    <span class="material-symbols-outlined">
+                      star
+                    </span>
+
+                    {{ tour.reviews > 0 ? tour.rating : 'New' }}
+
+                  </span>
+
+                </div>
+
+                <!-- Tour title -->
+                <h3>{{ tour.name }}</h3>
+
+                <!-- Short description -->
+                <p class="description">
+                  {{ tour.description }}
+                </p>
+
+                <!-- Tour features -->
+                <div class="tour-features">
+
+                  <span>
+
+                    <span class="material-symbols-outlined">
+                      schedule
+                    </span>
+
+                    {{ tour.duration }}
+
+                    {{ tour.duration === 1 ? 'Day' : 'Days' }}
+
+                  </span>
+
+                  <span>
+
+                    <span class="material-symbols-outlined">
+                      group
+                    </span>
+
+                    {{ tour.isPrivateTour
+                      ? 'Private tour'
+                      : 'Group tour' }}
+
+                  </span>
+
+                </div>
+
+                <!-- Card footer -->
+                <div class="tour-footer">
+
+                  <div class="tour-price">
+
+                    <small>Starting from</small>
+
+                    <div>
+
+                      <strong>
+                        {{ tour.price
+                          | currency:tour.currency:'symbol':'1.0-0' }}
+                      </strong>
+
+                      <span>/ {{ tour.priceUnit }}</span>
+
+                    </div>
+
+                  </div>
+
+                  <a
+                    class="view-btn"
+                    [routerLink]="['/tours/details', tour.id]">
+
+                    View tour
+
+                    <span class="material-symbols-outlined">
+                      arrow_forward
+                    </span>
+
+                  </a>
+
+                </div>
+
+              </div>
+
+            </article>
+
+          } @empty {
+
+            <!-- Empty state -->
+            <div class="empty-state">
+
+              <span class="material-symbols-outlined">
+                travel_explore
+              </span>
+
+              <h3>No tours found</h3>
+
+              <p>
+                Try adjusting your filters or search keywords.
+              </p>
+
+              <button
+                class="view-btn"
+                (click)="clearFilters()">
+
+                Clear filters
+
+              </button>
+
+            </div>
+
+          }
+
+        }
+
+      </div>
+
+      <!-- Pagination -->
+      @if (!isLoading && !loadError && filteredTours.length > 0) {
+
+        <div class="pagination-container">
+
+          <p class="pagination-info">
+
+            Showing {{ startIndex }}–{{ endIndex }}
+            of {{ filteredTours.length }} tours
+
+          </p>
+
+          @if (totalPages > 1) {
+
+            <nav
+              class="pagination"
+              aria-label="Tour pagination">
+
+              <!-- Previous page -->
+              <button
+                class="page-btn navigation-btn"
+                aria-label="Previous page"
+                [disabled]="currentPage === 1"
+                (click)="previousPage()">
+
+                <span class="material-symbols-outlined">
+                  chevron_left
+                </span>
+
+                <span class="navigation-text">
+                  Previous
+                </span>
+
+              </button>
+
+              <!-- Page numbers -->
+              @for (page of pageNumbers; track page) {
+
+                <button
+                  class="page-btn"
+                  [class.active]="currentPage === page"
+                  [attr.aria-current]="currentPage === page
+                    ? 'page' : null"
+                  (click)="changePage(page)">
+
+                  {{ page }}
+
+                </button>
+
+              }
+
+              <!-- Next page -->
+              <button
+                class="page-btn navigation-btn"
+                aria-label="Next page"
+                [disabled]="currentPage === totalPages"
+                (click)="nextPage()">
+
+                <span class="navigation-text">
+                  Next
+                </span>
+
+                <span class="material-symbols-outlined">
+                  chevron_right
+                </span>
+
+              </button>
+
+            </nav>
+
+          }
+
+        </div>
+
+      }
+
+    </main>
+
   </div>
-</section>
+
+</div>

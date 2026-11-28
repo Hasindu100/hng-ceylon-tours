@@ -1,129 +1,806 @@
-<div class="wildlife-tour-container" *ngIf="tourDetails">
-  <!-- Header Section -->
-  <header class="tour-header" [style.background-image]="'url(' + headerBackgroundImageUrl + ')'">
-    <div class="header-overlay"></div>
-    <div class="header-content">
-      <div class="container">
-        <!-- Navigation Bar -->
-        <nav class="navbar">
-          <div class="nav-left">
-            <div class="search-section">
-              <span class="search-label">How Can I Help You?</span>
-              <div class="search-controls">
-                <select class="tour-type-select">
-                  <option>Sri Tours</option>
-                  <option>Adventure Tours</option>
-                  <option>Cultural Tours</option>
-                </select>
-                <select class="months-select">
-                  <option>All Months to Travel</option>
-                  <option>January - March</option>
-                  <option>April - June</option>
-                  <option>July - September</option>
-                  <option>October - December</option>
-                </select>
-                <button class="search-btn">
-                  <i class="search-icon"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </nav>
+<div class="tour-details-page">
+  <div class="page-container">
 
-        <!-- Title Section -->
-        <div class="title-section">
-          <h1 class="main-title">{{tourDetails.title}}</h1>
-          
-          <!-- Tour Details Cards -->
-          <div class="tour-details">
-            <div class="detail-card duration-card">
-              <div class="card-header">Duration</div>
-              <div class="card-content">{{ tourDetails.days }} Days</div>
-            </div>
-            <div class="detail-card type-card">
-              <div class="card-header">Tour Type</div>
-              <div class="card-content">{{ tourDetails.tourType.tourType }}</div>
-            </div>
-          </div>
+    <!-- Loading state -->
+    @if (isLoading) {
+      <div class="skeleton skeleton-breadcrumb"></div>
+      <div class="skeleton skeleton-title"></div>
+      <div class="skeleton skeleton-description"></div>
+      <div class="skeleton skeleton-gallery"></div>
+
+      <div class="tour-layout">
+        <div class="skeleton skeleton-content"></div>
+        <div class="skeleton skeleton-booking"></div>
+      </div>
+    }
+
+    <!-- Error state -->
+    @else if (loadError || !tour) {
+      <div class="error-container">
+        <div class="state-icon">
+          <span class="material-symbols-outlined">travel_explore</span>
+        </div>
+
+        <h2>Oops! Something went wrong</h2>
+        <p>{{ loadError || 'Tour not found.' }}</p>
+
+        <div class="error-actions">
+          <a routerLink="/tours" class="btn btn-outline">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Explore tours
+          </a>
+
+          <button class="btn btn-primary" (click)="retryLoadTour()">
+            Try again
+          </button>
         </div>
       </div>
-    </div>
-  </header>
+    }
 
-  <!-- Main Content -->
-  <main class="main-content">
-    <div class="container">
+    @else if (tour; as t) {
+
       <!-- Breadcrumb -->
-      <nav class="breadcrumb">
-        <ng-container *ngFor="let crumb of breadcrumbs; let last = last">
-          <a *ngIf="crumb.link && !last" [href]="crumb.link" class="breadcrumb-link">{{ crumb.label }}</a>
-          <span *ngIf="!crumb.link || last" class="breadcrumb-current">{{ crumb.label }}</span>
-          <span *ngIf="!last" class="breadcrumb-separator"> > </span>
-        </ng-container>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/">Home</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <a routerLink="/tours">Tours</a>
+        <span class="material-symbols-outlined">chevron_right</span>
+        <strong>{{ t.title }}</strong>
       </nav>
 
-      <div class="content-grid">
-        <!-- Left Column - Overview and Images -->
-        <div class="left-column">
-          <section class="overview-section">
-            <h2 class="section-title">Overview</h2>
-            <p class="overview-text" [innerHTML]="tourDetails.content">
-              
-            </p>
-          </section>
+      <!-- Tour header -->
+      <header class="tour-header">
 
-          <!-- Image Gallery -->
-          <section class="image-gallery">
-            <div class="gallery-grid">
-              <div 
-                *ngFor="let image of tourDetails.tourImages; let i = index" 
-                class="gallery-item"
-                [class.large]="i === 0 || i === 3 || i === 6"
-              >
-                <img [src]="image" class="gallery-image">
-                <div class="image-overlay"></div>
-              </div>
-            </div>
-          </section>
+        <div class="badges">
+          @if (t.tourType.tourType) {
+            <span class="badge">
+              <span class="material-symbols-outlined">explore</span>
+              {{ t.tourType.tourType }}
+            </span>
+          }
+
+          @if (t.isFeatured) {
+            <span class="badge badge-orange">
+              <span class="material-symbols-outlined">
+                workspace_premium
+              </span>
+              Featured tour
+            </span>
+          }
+
+          @if (t.isPrivateTour) {
+            <span class="badge badge-neutral">Private experience</span>
+          }
         </div>
 
-        <!-- Right Column - Booking Information -->
-        <div class="right-column">
-          <div class="booking-card">
-            <!-- Availability Badge -->
-            <div class="availability-badge">
-              <span class="availability-text">November - April</span>
+        <h1>{{ t.title }}</h1>
+        <p>{{ t.shortDescription }}</p>
+
+        @if (t.reviewCount > 0 && t.rating > 0) {
+          <div class="tour-rating">
+            <span class="material-symbols-outlined star">star</span>
+            <strong>{{ t.rating | number:'1.1-1' }}</strong>
+            <span>({{ t.reviewCount }} reviews)</span>
+          </div>
+        }
+      </header>
+
+      <!-- Gallery -->
+      @if (images.length) {
+        <section class="tour-gallery" aria-label="Tour photographs">
+          <app-gallery [imageList]="images"></app-gallery>
+        </section>
+      }
+
+      <!-- Quick information -->
+      <section class="quick-info-grid">
+
+        @for (item of [
+          {
+            icon: 'schedule',
+            label: 'Duration',
+            value: durationLabel
+          },
+          {
+            icon: 'groups',
+            label: 'Group size',
+            value: t.minGuests + ' - ' + t.maxGuests + ' guests'
+          },
+          {
+            icon: 'tour',
+            label: 'Experience',
+            value: t.isPrivateTour ? 'Private tour' : 'Group tour'
+          },
+          {
+            icon: 'airport_shuttle',
+            label: 'Pickup service',
+            value: t.pickupAvailable ? 'Available' : 'Not included'
+          }
+        ]; track item.label) {
+
+          <div class="quick-info-item">
+            <div class="icon-box">
+              <span class="material-symbols-outlined">{{ item.icon }}</span>
             </div>
 
-            <!-- Pricing -->
-            <div class="pricing-section">
-              <div class="price-label">Starting From</div>
-              <div class="price">$ {{ tourDetails.price }} USD</div>
-              <div class="price-note">{{ priceNote }}</div>
-            </div>
-
-            <!-- Inquiry Button -->
-            <div class="inquiry-section">
-              <button class="inquiry-btn" (click)="onInquiryClick()">
-                <i class="inquiry-icon"></i>
-                <span>Interested ?</span>
-                <small>Click here to Send an Inquiry</small>
-              </button>
-            </div>
-
-            <!-- Tour Highlights -->
-            <div class="highlights-section">
-              <h3 class="highlights-title">Tour Highlights</h3>
-              <ul class="highlights-list">
-                <li *ngFor="let highlight of tourDetails.highlight" class="highlight-item">
-                  <span class="highlight-bullet">•</span>
-                  <span class="highlight-text">{{ highlight }}</span>
-                </li>
-              </ul>
+            <div class="info-text">
+              <small>{{ item.label }}</small>
+              <strong>{{ item.value }}</strong>
             </div>
           </div>
-        </div>
+
+        }
+      </section>
+
+      <!-- Main layout -->
+      <div class="tour-layout">
+
+        <main class="tour-content">
+
+          <!-- Overview -->
+          @if (t.content) {
+            <section class="content-section">
+
+              <div class="section-heading">
+                <div class="icon-box">
+                  <span class="material-symbols-outlined">info</span>
+                </div>
+
+                <div>
+                  <h2>About this tour</h2>
+                  <small>Discover your next adventure</small>
+                </div>
+              </div>
+
+              <div class="tour-description" [innerHTML]="t.content"></div>
+
+            </section>
+          }
+
+          <!-- Highlights -->
+          @if (t.highlight.length) {
+            <section class="content-section">
+
+              <div class="section-heading">
+                <div class="icon-box">
+                  <span class="material-symbols-outlined">auto_awesome</span>
+                </div>
+
+                <div>
+                  <h2>Tour highlights</h2>
+                  <small>Experiences you won't want to miss</small>
+                </div>
+              </div>
+
+              <div class="two-column-grid">
+
+                @for (item of t.highlight; track $index) {
+                  <div class="highlight-item">
+                    <span class="material-symbols-outlined">
+                      check_circle
+                    </span>
+                    {{ item }}
+                  </div>
+                }
+
+              </div>
+            </section>
+          }
+
+          <!-- Itinerary -->
+          @if (t.itinerary.length) {
+            <section class="content-section">
+
+              <div class="section-heading">
+                <div class="icon-box">
+                  <span class="material-symbols-outlined">route</span>
+                </div>
+
+                <div>
+                  <h2>Your itinerary</h2>
+                  <small>A closer look at your journey</small>
+                </div>
+              </div>
+
+              <div class="stack">
+
+                @for (item of t.itinerary; track $index) {
+
+                  <details class="itinerary-item" [open]="$first">
+
+                    <summary>
+                      <div class="day-number">
+                        <small>DAY</small>
+                        <strong>{{ item.day }}</strong>
+                      </div>
+
+                      <div class="itinerary-title">
+                        <small>Day {{ item.day }}</small>
+                        <h3>{{ item.title }}</h3>
+                      </div>
+
+                      <span class="material-symbols-outlined expand-icon">
+                        expand_more
+                      </span>
+                    </summary>
+
+                    <div class="itinerary-body">
+                      @if (item.description) {
+                        <p>{{ item.description }}</p>
+                      }
+
+                      @if (item.activities.length) {
+                        <h4>Activities & experiences</h4>
+
+                        <ul class="activity-list">
+                          @for (activity of item.activities; track $index) {
+                            <li>{{ activity }}</li>
+                          }
+                        </ul>
+                      }
+                    </div>
+
+                  </details>
+                }
+
+              </div>
+            </section>
+          }
+
+          <!-- Inclusions and exclusions -->
+          @if (t.inclusions.length || t.exclusions.length) {
+            <section class="content-section">
+
+              <div class="section-heading">
+                <div class="icon-box">
+                  <span class="material-symbols-outlined">checklist</span>
+                </div>
+
+                <div>
+                  <h2>What's included</h2>
+                  <small>Know exactly what to expect</small>
+                </div>
+              </div>
+
+              <div class="two-column-grid">
+
+                @for (group of [
+                  {
+                    title: 'Included',
+                    icon: 'check_circle',
+                    itemIcon: 'check',
+                    items: t.inclusions,
+                    included: true
+                  },
+                  {
+                    title: 'Not included',
+                    icon: 'cancel',
+                    itemIcon: 'close',
+                    items: t.exclusions,
+                    included: false
+                  }
+                ]; track group.title) {
+
+                  @if (group.items.length) {
+                    <div class="inclusion-card"
+                         [class.included]="group.included"
+                         [class.excluded]="!group.included">
+
+                      <h3>
+                        <span class="material-symbols-outlined">
+                          {{ group.icon }}
+                        </span>
+                        {{ group.title }}
+                      </h3>
+
+                      <ul>
+                        @for (item of group.items; track $index) {
+                          <li>
+                            <span class="material-symbols-outlined">
+                              {{ group.itemIcon }}
+                            </span>
+                            {{ item }}
+                          </li>
+                        }
+                      </ul>
+
+                    </div>
+                  }
+
+                }
+              </div>
+            </section>
+          }
+
+          <!-- Booking process -->
+          <section class="content-section">
+
+            <div class="section-heading">
+              <div class="icon-box">
+                <span class="material-symbols-outlined">event_available</span>
+              </div>
+
+              <div>
+                <h2>How booking works</h2>
+                <small>Three simple steps to your adventure</small>
+              </div>
+            </div>
+
+            <div class="stack booking-steps">
+
+              @for (step of [
+                {
+                  title: 'Send your request',
+                  description: 'Select your travel date and tell us about your group.'
+                },
+                {
+                  title: 'Confirm your travel plans',
+                  description: 'Our team will contact you to confirm availability and pricing.'
+                },
+                {
+                  title: 'Get ready to explore',
+                  description: 'Complete your booking after agreeing on the final details.'
+                }
+              ]; track step.title) {
+
+                <div class="booking-step">
+                  <div class="step-number">0{{ $index + 1 }}</div>
+
+                  <div>
+                    <h3>{{ step.title }}</h3>
+                    <p>{{ step.description }}</p>
+                  </div>
+                </div>
+
+              }
+
+            </div>
+          </section>
+
+          <!-- Help banner -->
+          <section class="help-banner">
+
+            <div class="icon-box">
+              <span class="material-symbols-outlined">support_agent</span>
+            </div>
+
+            <div class="help-content">
+              <h3>Need help planning your trip?</h3>
+              <p>
+                Have questions about this tour? Our team is here
+                to help you plan your Sri Lankan adventure.
+              </p>
+            </div>
+
+            <a routerLink="/contact" class="btn btn-outline">
+              Contact us
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </a>
+
+          </section>
+
+        </main>
+
+        <!-- Booking sidebar -->
+        <aside class="booking-sidebar" id="booking-section">
+
+          <div class="booking-card">
+
+            <!-- Success state -->
+            @if (isBookingSubmitted) {
+
+              <div class="booking-success" role="status">
+
+                <div class="state-icon success-icon">
+                  <span class="material-symbols-outlined">check_circle</span>
+                </div>
+
+                <h2>Request submitted!</h2>
+
+                <p>
+                  Thank you for choosing GetCeylonCab.
+                  Our team will contact you to confirm availability
+                  and discuss your travel plans.
+                </p>
+
+                <div class="request-details">
+
+                  <div class="reference">
+                    <small>Request reference</small>
+                    <strong>{{ bookingReference }}</strong>
+                  </div>
+
+                  @for (item of [
+                    {
+                      label: 'Travel date',
+                      value: (travelDate | date:'dd MMM yyyy')
+                    },
+                    { label: 'Adults', value: adultCount },
+                    { label: 'Children', value: childCount },
+                    {
+                      label: 'Estimated total',
+                      value: t.currency + ' ' +
+                        (estimatedPrice | number:'1.2-2')
+                    }
+                  ]; track item.label) {
+
+                    <div class="info-row">
+                      <span>{{ item.label }}</span>
+                      <strong>{{ item.value }}</strong>
+                    </div>
+
+                  }
+
+                  <div class="info-row">
+                    <span>Status</span>
+                    <span class="badge badge-orange">Pending</span>
+                  </div>
+
+                </div>
+
+                <div class="notice">
+                  <span class="material-symbols-outlined">info</span>
+                  Your request is not a confirmed booking.
+                  No payment has been taken.
+                </div>
+
+                <button class="btn btn-outline full-width"
+                        (click)="resetBookingForm()">
+                  Make another request
+                </button>
+
+              </div>
+
+            } @else {
+
+              <!-- Tour price -->
+              <div class="info-row">
+                <small>Starting from</small>
+
+                @if (discountPercentage > 0) {
+                  <span class="badge badge-orange">
+                    Save {{ discountPercentage }}%
+                  </span>
+                }
+              </div>
+
+              <div class="price-row">
+                <strong class="current-price">
+                  {{ t.currency }} {{ t.price | number:'1.0-2' }}
+                </strong>
+
+                <small>/ {{ t.priceUnit }}</small>
+              </div>
+
+              @if (discountPercentage > 0) {
+                <del class="original-price">
+                  {{ t.currency }} {{ t.originalPrice | number:'1.0-2' }}
+                </del>
+              }
+
+              <hr>
+
+              <div class="booking-heading">
+                <h2>Plan your adventure</h2>
+                <p>Choose your travel date and tell us about your group.</p>
+              </div>
+
+              <form #bookingForm="ngForm"
+                    (ngSubmit)="requestBooking()">
+
+                <fieldset [disabled]="isSubmitting" class="stack">
+
+                  <!-- Travel date -->
+                  <div class="form-group">
+                    <label for="travelDate">
+                      Travel date <span>*</span>
+                    </label>
+
+                    <input id="travelDate"
+                           name="travelDate"
+                           type="date"
+                           [(ngModel)]="travelDate"
+                           [min]="minDate"
+                           required>
+                  </div>
+
+                  <!-- Travellers -->
+                  <div class="traveller-selection">
+                    <label>Travellers</label>
+
+                    @for (guest of [
+                      {
+                        type: 'adult',
+                        title: 'Adults',
+                        description: 'Age 12 and above',
+                        count: adultCount,
+                        min: 1
+                      },
+                      {
+                        type: 'child',
+                        title: 'Children',
+                        description: 'Under 12 years',
+                        count: childCount,
+                        min: 0
+                      }
+                    ]; track guest.type) {
+
+                      <div class="traveller-row">
+
+                        <div class="info-text">
+                          <strong>{{ guest.title }}</strong>
+                          <small>{{ guest.description }}</small>
+                        </div>
+
+                        <div class="counter">
+
+                          <button type="button"
+                                  [attr.aria-label]="'Decrease ' + guest.title"
+                                  [disabled]="guest.count <= guest.min"
+                                  (click)="changeGuests(
+                                    guest.type === 'adult' ? 'adult' : 'child', -1
+                                  )">
+                            <span class="material-symbols-outlined">remove</span>
+                          </button>
+
+                          <strong>{{ guest.count }}</strong>
+
+                          <button type="button"
+                                  [attr.aria-label]="'Increase ' + guest.title"
+                                  [disabled]="totalGuests >= t.maxGuests"
+                                  (click)="changeGuests(
+                                    guest.type === 'adult' ? 'adult' : 'child', 1
+                                  )">
+                            <span class="material-symbols-outlined">add</span>
+                          </button>
+
+                        </div>
+                      </div>
+
+                    }
+
+                    @if (totalGuests < t.minGuests) {
+                      <small class="validation-message">
+                        A minimum of {{ t.minGuests }} travellers is required.
+                      </small>
+                    }
+
+                    @if (totalGuests >= t.maxGuests) {
+                      <small>Maximum group size reached.</small>
+                    }
+
+                  </div>
+
+                  <hr>
+                  <h3>Contact details</h3>
+
+                  <!-- Full name -->
+                  <div class="form-group">
+                    <label for="fullName">Full name <span>*</span></label>
+
+                    <div class="input-wrapper">
+                      <span class="material-symbols-outlined">person</span>
+
+                      <input id="fullName"
+                             name="fullName"
+                             [(ngModel)]="fullName"
+                             #nameField="ngModel"
+                             placeholder="Enter your full name"
+                             autocomplete="name"
+                             minlength="2"
+                             maxlength="100"
+                             required>
+                    </div>
+
+                    @if (nameField.touched && fullName.trim().length < 2) {
+                      <small class="validation-message">
+                        Please enter your full name.
+                      </small>
+                    }
+                  </div>
+
+                  <!-- Email -->
+                  <div class="form-group">
+                    <label for="email">Email address <span>*</span></label>
+
+                    <div class="input-wrapper">
+                      <span class="material-symbols-outlined">mail</span>
+
+                      <input id="email"
+                             name="email"
+                             type="email"
+                             [(ngModel)]="email"
+                             #emailField="ngModel"
+                             placeholder="example@email.com"
+                             autocomplete="email"
+                             maxlength="254"
+                             required email>
+                    </div>
+
+                    @if (emailField.touched && !isEmailValid) {
+                      <small class="validation-message">
+                        Please enter a valid email address.
+                      </small>
+                    }
+                  </div>
+
+                  <!-- WhatsApp -->
+                  <div class="form-group">
+                    <label for="whatsappNumber">
+                      WhatsApp number <span>*</span>
+                    </label>
+
+                    <div class="input-wrapper">
+                      <span class="material-symbols-outlined">call</span>
+
+                      <input id="whatsappNumber"
+                             name="whatsappNumber"
+                             type="tel"
+                             [(ngModel)]="whatsappNumber"
+                             #phoneField="ngModel"
+                             placeholder="+44 7123 456789"
+                             autocomplete="tel"
+                             maxlength="25"
+                             required>
+                    </div>
+
+                    @if (phoneField.touched && !isWhatsappValid) {
+                      <small class="validation-message">
+                        Enter a valid number with your country code.
+                      </small>
+                    } @else {
+                      <small>Include your international country code.</small>
+                    }
+                  </div>
+
+                  <!-- Price summary -->
+                  <div class="booking-summary">
+
+                    @if (t.priceUnit === 'person') {
+
+                      <div class="info-row">
+                        <span>Adults × {{ adultCount }}</span>
+                        <strong>
+                          {{ t.currency }}
+                          {{ t.price * adultCount | number:'1.2-2' }}
+                        </strong>
+                      </div>
+
+                      @if (childCount > 0) {
+                        <div class="info-row">
+                          <span>Children × {{ childCount }}</span>
+                          <strong>
+                            {{ t.currency }}
+                            {{ t.price * childCount | number:'1.2-2' }}
+                          </strong>
+                        </div>
+                      }
+
+                    } @else {
+                      <div class="info-row">
+                        <span>Total travellers</span>
+                        <strong>{{ totalGuests }}</strong>
+                      </div>
+                    }
+
+                    <div class="info-row summary-total">
+                      <strong>Estimated total</strong>
+                      <strong>
+                        {{ t.currency }} {{ estimatedPrice | number:'1.2-2' }}
+                      </strong>
+                    </div>
+
+                    <small>Final price is subject to confirmation.</small>
+
+                  </div>
+
+                  <!-- Error -->
+                  @if (bookingError) {
+                    <div class="booking-error" role="alert">
+                      <span class="material-symbols-outlined">error</span>
+                      {{ bookingError }}
+                    </div>
+                  }
+
+                  <!-- Submit -->
+                  <button type="submit"
+                          class="btn btn-primary full-width"
+                          [disabled]="!isBookingValid ||
+                                      bookingForm.invalid ||
+                                      isSubmitting">
+
+                    @if (isSubmitting) {
+                      <span class="spinner"></span>
+                      Submitting request...
+                    } @else {
+                      Request booking
+                      <span class="material-symbols-outlined">arrow_forward</span>
+                    }
+
+                  </button>
+
+                  <div class="booking-assurance">
+                    <span class="material-symbols-outlined">verified_user</span>
+                    No payment required at this stage
+                  </div>
+
+                  <small class="privacy-notice">
+                    Your contact details will be used to respond
+                    to your booking request.
+                  </small>
+
+                </fieldset>
+              </form>
+
+            }
+
+          </div>
+
+          <!-- Booking benefits -->
+          <div class="booking-benefits stack">
+
+            @for (item of [
+              {
+                icon: 'support_agent',
+                title: 'Personal assistance',
+                description: 'Help with your travel arrangements'
+              },
+              {
+                icon: 'tune',
+                title: 'Discuss your preferences',
+                description: 'Tell us what matters to your group'
+              },
+              {
+                icon: 'event_available',
+                title: 'Availability confirmation',
+                description: 'Before arranging your payment'
+              }
+            ]; track item.title) {
+
+              <div class="benefit-item">
+                <span class="material-symbols-outlined">{{ item.icon }}</span>
+
+                <div class="info-text">
+                  <strong>{{ item.title }}</strong>
+                  <small>{{ item.description }}</small>
+                </div>
+              </div>
+
+            }
+
+          </div>
+
+        </aside>
       </div>
-    </div>
-  </main>
+
+      <!-- Mobile booking bar -->
+      <div class="mobile-booking-bar">
+
+        <div class="info-text">
+          <small>
+            {{ isBookingSubmitted ? 'Request submitted' : 'Starting from' }}
+          </small>
+
+          @if (isBookingSubmitted) {
+            <strong>Pending confirmation</strong>
+          } @else {
+            <div>
+              <strong>
+                {{ t.currency }} {{ t.price | number:'1.0-2' }}
+              </strong>
+              <small> / {{ t.priceUnit }}</small>
+            </div>
+          }
+        </div>
+
+        <button class="btn btn-primary" (click)="scrollToBookingForm()">
+          {{ isBookingSubmitted ? 'View request' : 'Request booking' }}
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+
+      </div>
+
+    }
+
+  </div>
 </div>

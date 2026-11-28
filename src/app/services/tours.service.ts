@@ -38,4 +38,9 @@ export class ToursService {
     let tourTypeDoc = doc(this.fs, `tourTypes/${tourTypeId}`);
     return this.loaderService.trackPromise(() => getDoc(tourTypeDoc));
   }
+
+  getTourLocations() {
+    let locationsCollection = collection(this.fs, 'locations');
+    return this.loaderService.trackObservable(() => collectionData(locationsCollection, {idField: 'id'}));
+  }
 }

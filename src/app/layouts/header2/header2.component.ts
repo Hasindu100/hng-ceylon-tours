@@ -23,6 +23,7 @@ isMobileMenuOpen = false;
   navigationItems = [
     { label: 'Home', route: '/', active: true },
     { label: 'Things to do', route: '/things-todo', hasDropdown: false },
+    { label: 'Tours', route: '/tours', hasDropdown: false },
     { label: 'About', route: '/about', hasDropdown: false },
     { label: 'Contact', route: '/contact' },
     { label: 'FAQ', route: '/faq', hasDropdown: false },
