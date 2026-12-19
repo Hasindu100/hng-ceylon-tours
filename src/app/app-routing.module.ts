@@ -52,10 +52,10 @@ const routes: Routes = [
       { path: 'packages',
         loadComponent: () => import('./pages/packages/packages.component').then(m => m.PackagesComponent)
        },
-      // { path: 'tours',
-      //   loadComponent: () => import('./pages/tours/tours-main/tours-main.component').then(m => m.ToursMainComponent)
-      //  },
-      { path: 'tours/single',
+      { path: 'tours',
+        loadComponent: () => import('./pages/tours/tours-main/tours-main.component').then(m => m.ToursMainComponent)
+       },
+      { path: 'tours/details/:id',
         loadComponent: () => import('./pages/tours/tours-single/tours-single.component').then(m => m.ToursSingleComponent)
        },
       { path: 'booking-details',

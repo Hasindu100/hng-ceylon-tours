@@ -64,6 +64,7 @@ import { TermsConditionsComponent } from './pages/terms-conditions/terms-conditi
 import IntlTelInput from "@intl-tel-input/angular";
 import { DateTimeComponent } from './shared/components/date-time/date-time.component';
 import { loaderInterceptor } from './shared/interceptors/loader.interceptor';
+import { authInterceptor } from './shared/interceptors/auth.interceptor';
 
 @NgModule({ declarations: [
         AppComponent,
@@ -79,8 +80,6 @@ import { loaderInterceptor } from './shared/interceptors/loader.interceptor';
         BodyComponent,
         HomeComponent,
         ThingsTodoSingleComponent,
-        ToursSingleComponent,
-        ToursMainComponent,
         ImageSliderComponent,
         HomeHeroComponent,
         Header2Component,
@@ -110,6 +109,8 @@ import { loaderInterceptor } from './shared/interceptors/loader.interceptor';
         ThingsToDoComponent,
         ThingsTodoMainComponent,
         ThingsTodoSingle2Component,
+        ToursSingleComponent,
+        ToursMainComponent,
         GalleryComponent,
         HeroBannerComponent,
         AboutUsComponent,
@@ -129,7 +130,7 @@ import { loaderInterceptor } from './shared/interceptors/loader.interceptor';
         provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
         provideFirestore(() => getFirestore()),
         provideAuth(() => getAuth()),
-        provideHttpClient(withInterceptorsFromDi(), withInterceptors([loaderInterceptor])),
+        provideHttpClient(withInterceptorsFromDi(), withInterceptors([loaderInterceptor, authInterceptor])),
         provideClientHydration(withEventReplay()),
     ] })
 export class AppModule { }

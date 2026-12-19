@@ -174,7 +174,7 @@ export class CheckoutComponent {
     // Add navigation logic here
   }
 
-  onConfirmRide(): void {
+  async onConfirmRide() {
     var products: CheckoutItem[] = [];
     products.push({
       name: `${this.bookingData.pickup.address} to ${this.bookingData.dropoff.address}`,
@@ -182,7 +182,16 @@ export class CheckoutComponent {
       qty: 1
     });
 
-    this.checkoutService.onProceedToPay(products, this.bookingId);
+    //this.checkoutService.onProceedToPay(products, this.bookingId);
+    // this.checkoutService.createCheckout(this.bookingId).then((res: any) => {
+
+    // });
+    try {
+      const res = await this.checkoutService.createCheckout(this.bookingId);
+      this.commonService.onWindowOpen(res.checkoutUrl);
+    } catch (error) {
+      console.error('Error during checkout:', error);
+    }
   }
 
   updatePaymentOption() {

@@ -1,17 +1,19 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { environment } from 'src/environment';
 import { CheckoutItem } from '../models/BookingVM';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { loadStripe } from '@stripe/stripe-js';
 import { ToastrService } from 'ngx-toastr';
 import { CommonService } from './common.service';
+import { Auth } from '@angular/fire/auth';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CheckoutService {
   private readonly serverUrl = environment.server2Url;
+  private auth = inject(Auth);
 
   constructor(private http: HttpClient,
     private toastr: ToastrService,
@@ -37,5 +39,18 @@ export class CheckoutService {
         console.error('Error during checkout:', err);
       }
     });
+  }
+
+  async createCheckout(bookingId: string) {
+    await this.auth.authStateReady();
+    const user = this.auth.currentUser;
+
+    if (!user) {
+        throw new Error('User is not authenticated');
+    }
+
+    const token = await user.getIdToken();
+    let url = `${this.serverUrl}api/payments/checkout`;
+    return firstValueFrom(this.http.post<{ orderId: string; checkoutUrl: string }>(url, { bookingId }));
   }
 }

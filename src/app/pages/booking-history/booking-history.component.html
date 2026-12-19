@@ -115,7 +115,7 @@
     </div>
 
     <!-- Booking Cards -->
-    <div class="booking-card" *ngFor="let booking of filteredBookings; let i = index"
+    <div class="booking-card" *ngFor="let booking of paginatedBookings; let i = index"
          [class.completed]="booking.status === 2"
          [class.inprogress]="booking.status === 1"
          [class.failed]="booking.status === 3"
