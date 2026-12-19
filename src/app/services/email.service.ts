@@ -11,7 +11,7 @@ export class EmailService {
   constructor(private http: HttpClient) { }
 
   sendEmail(emailObj: any) {
-    let url = this.serverUrl + 'send-email';
+    let url = this.serverUrl + 'api/emails/send';
     return this.http.post(url, emailObj);
   }
 }
